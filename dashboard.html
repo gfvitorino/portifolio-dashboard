@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - Denúncias da Cidade</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #e5e7eb;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #9ca3af;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: #020617;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .filter-group label {
+      color: #9ca3af;
+    }
+
+    select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 14px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1px solid #1f2937;
+    }
+
+    .card-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+
+    .card-value {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .chart-card {
+      background: #020617;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #1f2937;
+    }
+
+    .chart-title {
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #e5e7eb;
+    }
+
+    .chart-subtitle {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 10px;
+    }
+
+    .table-wrapper {
+      margin-top: 10px;
+      max-height: 240px;
+      overflow-y: auto;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #020617;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: #020617;
+      z-index: 1;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1f2937;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: #9ca3af;
+      font-weight: 500;
+    }
+
+    tr:nth-child(even) td {
+      background: #020617;
+    }
+
+    .status-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      display: inline-block;
+    }
+
+    .status-aberta {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .status-fechada {
+      background: rgba(34, 197, 94, 0.15);
+      color: #bbf7d0;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid #374151;
+      color: #d1d5db;
+      display: inline-block;
+    }
+
+    .footer {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Dashboard de Denúncias</h1>
+    <p class="subtitle">
+      Acompanhamento de denúncias públicas por mês, status e tipo de problema.
+    </p>
+
+    <div class="filters">
+      <div class="filter-group">
+        <label for="yearFilter">Ano</label>
+        <select id="yearFilter"></select>
+      </div>
+      <div class="filter-group">
+        <label for="monthFilter">Mês</label>
+        <select id="monthFilter">
+          <option value="0">Todos</option>
+          <option value="1">Janeiro</option>
+          <option value="2">Fevereiro</option>
+          <option value="3">Março</option>
+          <option value="4">Abril</option>
+          <option value="5">Maio</option>
+          <option value="6">Junho</option>
+          <option value="7">Julho</option>
+          <option value="8">Agosto</option>
+          <option value="9">Setembro</option>
+          <option value="10">Outubro</option>
+          <option value="11">Novembro</option>
+          <option value="12">Dezembro</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="typeFilter">Tipo de problema</label>
+        <select id="typeFilter">
+          <option value="todos">Todos</option>
+          <option value="Iluminação">Iluminação</option>
+          <option value="Saneamento Básico">Saneamento Básico</option>
+          <option value="Mobilidade Urbana">Mobilidade Urbana</option>
+          <option value="Saúde">Saúde</option>
+          <option value="Limpeza Urbana">Limpeza Urbana</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-title">Denúncias no período</div>
+        <div class="card-value" id="totalDenuncias">0</div>
+        <div class="card-sub">Total de registros encontrados</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Abertas</div>
+        <div class="card-value" id="totalAbertas">0</div>
+        <div class="card-sub">Aguardando solução</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Fechadas</div>
+        <div class="card-value" id="totalFechadas">0</div>
+        <div class="card-sub">Resolvidas pelo órgão competente</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tipos de problemas</div>
+        <div class="card-value" id="totalTipos">0</div>
+        <div class="card-sub">Quantidade de categorias envolvidas</div>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-card">
+        <div class="chart-title">Status das denúncias</div>
+        <div class="chart-subtitle">Comparativo entre denúncias abertas e fechadas</div>
+        <canvas id="statusChart" height="200"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">Denúncias por tipo de problema</div>
+        <div class="chart-subtitle">Distribuição por categoria no período selecionado</div>
+        <canvas id="tipoChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Últimas denúncias</div>
+      <div class="chart-subtitle">Lista resumida das denúncias filtradas</div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Título</th>
+              <th>Tipo</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="denunciasTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="footer">
+      Dados fictícios apenas para demonstração do dashboard interativo.
+    </p>
+  </div>
+
+  <script>
+    // ====== Dados fictícios de denúncias ======
+    // Campos principais: id, titulo, tipo, status, data
+    const denuncias = [
+      { id: 1, titulo: "Poste sem luz na Rua A", tipo: "Iluminação", status: "aberta", data: "2025-01-12" },
+      { id: 2, titulo: "Buraco grande na Avenida Central", tipo: "Mobilidade Urbana", status: "fechada", data: "2025-01-20" },
+      { id: 3, titulo: "Esgoto a céu aberto", tipo: "Saneamento Básico", status: "aberta", data: "2025-02-05" },
+      { id: 4, titulo: "Lixo acumulado em praça", tipo: "Limpeza Urbana", status: "fechada", data: "2025-02-18" },
+      { id: 5, titulo: "Falha em semáforo", tipo: "Mobilidade Urbana", status: "aberta", data: "2025-03-02" },
+      { id: 6, titulo: "Poste com fiação exposta", tipo: "Iluminação", status: "fechada", data: "2025-03-15" },
+      { id: 7, titulo: "Falta de médicos no posto", tipo: "Saúde", status: "aberta", data: "2025-04-10" },
+      { id: 8, titulo: "Lixo não recolhido no bairro X", tipo: "Limpeza Urbana", status: "aberta", data: "2025-04-22" },
+      { id: 9, titulo: "Vazamento de água na Rua B", tipo: "Saneamento Básico", status: "fechada", data: "2025-05-01" },
+      { id: 10, titulo: "Calçada esburacada em frente à escola", tipo: "Mobilidade Urbana", status: "fechada", data: "2025-05-09" },
+      { id: 11, titulo: "Poste apagado há semanas", tipo: "Iluminação", status: "aberta", data: "2025-05-21" },
+      { id: 12, titulo: "Acúmulo de lixo em terreno baldio", tipo: "Limpeza Urbana", status: "fechada", data: "2025-06-04" },
+      { id: 13, titulo: "Fila enorme no posto de saúde", tipo: "Saúde", status: "fechada", data: "2025-06-12" },
+      { id: 14, titulo: "Buraco em via de ônibus", tipo: "Mobilidade Urbana", status: "aberta", data: "2025-06-20" },
+      { id: 15, titulo: "Esgoto estourado próxima à praça", tipo: "Saneamento Básico", status: "aberta", data: "2025-07-03" },
+      { id: 16, titulo: "Iluminação precária em ponto de ônibus", tipo: "Iluminação", status: "fechada", data: "2025-07-11" },
+      { id: 17, titulo: "Lixo espalhado após feira", tipo: "Limpeza Urbana", status: "aberta", data: "2025-07-18" },
+      { id: 18, titulo: "Atendimento demorado no pronto-socorro", tipo: "Saúde", status: "aberta", data: "2025-08-05" },
+      { id: 19, titulo: "Sinalização apagada em cruzamento", tipo: "Mobilidade Urbana", status: "fechada", data: "2025-08-14" },
+      { id: 20, titulo: "Vazamento de esgoto em calçada", tipo: "Saneamento Básico", status: "fechada", data: "2025-08-29" }
+    ];
+
+    // ====== Elementos da interface ======
+    const yearFilter = document.getElementById("yearFilter");
+    const monthFilter = document.getElementById("monthFilter");
+    const typeFilter = document.getElementById("typeFilter");
+
+    const totalDenunciasEl = document.getElementById("totalDenuncias");
+    const totalAbertasEl = document.getElementById("totalAbertas");
+    const totalFechadasEl = document.getElementById("totalFechadas");
+    const totalTiposEl = document.getElementById("totalTipos");
+    const denunciasTableBody = document.getElementById("denunciasTableBody");
+
+    let statusChart;
+    let tipoChart;
+
+    // ====== Funções utilitárias ======
+    function getYearFromDate(dateStr) {
+      return new Date(dateStr).getFullYear();
+    }
+
+    function getMonthFromDate(dateStr) {
+      return new Date(dateStr).getMonth() + 1; // 1–12
+    }
+
+    function initYearFilter() {
+      const years = new Set(denuncias.map(d => getYearFromDate(d.data)));
+      const sortedYears = Array.from(years).sort();
+
+      yearFilter.innerHTML = "";
+      sortedYears.forEach(year => {
+        const opt = document.createElement("option");
+        opt.value = year;
+        opt.textContent = year;
+        yearFilter.appendChild(opt);
+      });
+
+      // Define o último ano como selecionado
+      yearFilter.value = sortedYears[sortedYears.length - 1];
+    }
+
+    function filtrarDenuncias() {
+      const year = parseInt(yearFilter.value, 10);
+      const month = parseInt(monthFilter.value, 10); // 0 = todos
+      const tipo = typeFilter.value;
+
+      return denuncias.filter(d => {
+        const dYear = getYearFromDate(d.data);
+        const dMonth = getMonthFromDate(d.data);
+
+        const matchYear = dYear === year;
+        const matchMonth = month === 0 || dMonth === month;
+        const matchType = tipo === "todos" || d.tipo === tipo;
+
+        return matchYear && matchMonth && matchType;
+      });
+    }
+
+    function atualizarCards(denunciasFiltradas) {
+      const total = denunciasFiltradas.length;
+      const abertas = denunciasFiltradas.filter(d => d.status === "aberta").length;
+      const fechadas = denunciasFiltradas.filter(d => d.status === "fechada").length;
+
+      const tiposSet = new Set(denunciasFiltradas.map(d => d.tipo));
+
+      totalDenunciasEl.textContent = total;
+      totalAbertasEl.textContent = abertas;
+      totalFechadasEl.textContent = fechadas;
+      totalTiposEl.textContent = tiposSet.size;
+    }
+
+    function atualizarTabela(denunciasFiltradas) {
+      denunciasTableBody.innerHTML = "";
+
+      const ordenadas = [...denunciasFiltradas].sort((a, b) => new Date(b.data) - new Date(a.data));
+
+      ordenadas.forEach(d => {
+        const tr = document.createElement("tr");
+
+        const tdData = document.createElement("td");
+        const dataObj = new Date(d.data);
+        tdData.textContent = dataObj.toLocaleDateString("pt-BR");
+
+        const tdTitulo = document.createElement("td");
+        tdTitulo.textContent = d.titulo;
+
+        const tdTipo = document.createElement("td");
+        const tipoSpan = document.createElement("span");
+        tipoSpan.className = "tag";
+        tipoSpan.textContent = d.tipo;
+        tdTipo.appendChild(tipoSpan);
+
+        const tdStatus = document.createElement("td");
+        const statusSpan = document.createElement("span");
+        statusSpan.textContent = d.status === "aberta" ? "Aberta" : "Fechada";
+        statusSpan.className = "status-pill " + (d.status === "aberta" ? "status-aberta" : "status-fechada");
+        tdStatus.appendChild(statusSpan);
+
+        tr.appendChild(tdData);
+        tr.appendChild(tdTitulo);
+        tr.appendChild(tdTipo);
+        tr.appendChild(tdStatus);
+
+        denunciasTableBody.appendChild(tr);
+      });
+
+      if (ordenadas.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "Nenhuma denúncia encontrada para os filtros selecionados.";
+        td.style.color = "#6b7280";
+        tr.appendChild(td);
+        denunciasTableBody.appendChild(tr);
+      }
+    }
+
+    function atualizarStatusChart(denunciasFiltradas) {
+      const abertas = denunciasFiltradas.filter(d => d.status === "aberta").length;
+      const fechadas = denunciasFiltradas.filter(d => d.status === "fechada").length;
+
+      const data = [abertas, fechadas];
+
+      if (!statusChart) {
+        const ctx = document.getElementById("statusChart").getContext("2d");
+        statusChart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["Abertas", "Fechadas"],
+            datasets: [{
+              label: "Quantidade",
+              data: data,
+              backgroundColor: [
+                "rgba(239, 68, 68, 0.7)",
+                "rgba(34, 197, 94, 0.7)"
+              ],
+              borderColor: [
+                "rgba(239, 68, 68, 1)",
+                "rgba(34, 197, 94, 1)"
+              ],
+              borderWidth: 1,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { precision: 0, color: "#9ca3af" },
+                grid: { color: "rgba(31, 41, 55, 0.7)" }
+              },
+              x: {
+                ticks: { color: "#9ca3af" },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: { color: "#e5e7eb" }
+              }
+            }
+          }
+        });
+      } else {
+        statusChart.data.datasets[0].data = data;
+        statusChart.update();
+      }
+    }
+
+    function atualizarTipoChart(denunciasFiltradas) {
+      const contagemPorTipo = {};
+      denunciasFiltradas.forEach(d => {
+        contagemPorTipo[d.tipo] = (contagemPorTipo[d.tipo] || 0) + 1;
+      });
+
+      const labels = Object.keys(contagemPorTipo);
+      const data = Object.values(contagemPorTipo);
+
+      if (!tipoChart) {
+        const ctx = document.getElementById("tipoChart").getContext("2d");
+        tipoChart = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels: labels,
+            datasets: [{
+              label: "Denúncias",
+              data: data,
+              backgroundColor: [
+                "rgba(59, 130, 246, 0.7)",
+                "rgba(236, 72, 153, 0.7)",
+                "rgba(245, 158, 11, 0.7)",
+                "rgba(34, 197, 94, 0.7)",
+                "rgba(139, 92, 246, 0.7)"
+              ],
+              borderColor: [
+                "rgba(59, 130, 246, 1)",
+                "rgba(236, 72, 153, 1)",
+                "rgba(245, 158, 11, 1)",
+                "rgba(34, 197, 94, 1)",
+                "rgba(139, 92, 246, 1)"
+              ],
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { color: "#e5e7eb", boxWidth: 12 }
+              }
+            }
+          }
+        });
+      } else {
+        tipoChart.data.labels = labels;
+        tipoChart.data.datasets[0].data = data;
+        tipoChart.update();
+      }
+    }
+
+    function atualizarDashboard() {
+      const filtradas = filtrarDenuncias();
+      atualizarCards(filtradas);
+      atualizarTabela(filtradas);
+      atualizarStatusChart(filtradas);
+      atualizarTipoChart(filtradas);
+    }
+
+    // ====== Inicialização ======
+    window.addEventListener("load", () => {
+      initYearFilter();
+      atualizarDashboard();
+
+      yearFilter.addEventListener("change", atualizarDashboard);
+      monthFilter.addEventListener("change", atualizarDashboard);
+      typeFilter.addEventListener("change", atualizarDashboard);
+    });
+  </script>
+</body>
+</html>
